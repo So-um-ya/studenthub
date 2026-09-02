@@ -23,7 +23,11 @@ const RAW_WEIGHTS = {
 
 function normalise(weights) {
   const total = Object.values(weights).reduce((sum, w) => sum + w, 0) || 1;
-  return Object.fromEntries(Object.entries(weights).map(([k, v]) => [k, v / total]));
+  // Rounded because these weights are shown to admins: "35%" reads as a decision,
+  // "34.99999999%" reads as a bug.
+  return Object.fromEntries(
+    Object.entries(weights).map(([k, v]) => [k, Math.round((v / total) * 1e6) / 1e6])
+  );
 }
 
 const rankingConfig = {

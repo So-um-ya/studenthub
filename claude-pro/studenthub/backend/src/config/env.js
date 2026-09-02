@@ -21,12 +21,30 @@ function bool(name, fallback = false) {
   return raw === 'true' || raw === '1';
 }
 
+/** Read a comma-separated list env var, trimmed and de-blanked. */
+function list(name) {
+  return (process.env[name] || '')
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+}
+
 const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
   isProd: process.env.NODE_ENV === 'production',
   isTest,
   port: int('PORT', 5000),
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
+  /**
+   * Browser origins allowed to call the API with credentials. Defaults to the
+   * dev client; set CORS_ORIGINS (comma-separated) for staging/production. An
+   * allow-list rather than a wildcard because the refresh cookie rides along.
+   */
+  corsOrigins: (() => {
+    const configured = list('CORS_ORIGINS');
+    const fallback = [process.env.CLIENT_URL || 'http://localhost:5173'];
+    return configured.length ? configured : fallback;
+  })(),
   logLevel: process.env.LOG_LEVEL || (isTest ? 'silent' : 'info'),
 
   mongoUri: isTest

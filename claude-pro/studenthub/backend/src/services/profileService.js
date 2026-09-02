@@ -11,10 +11,11 @@ const {
   College,
 } = require('../models');
 const ApiError = require('../utils/ApiError');
-const { profileDetail, workerCard, reviewCard } = require('../utils/serializers');
+const { profileDetail, workerCard } = require('../utils/serializers');
 const { toStringArray, stripTags } = require('../utils/sanitize');
 const { getPagination, getSort } = require('../utils/pagination');
 const taxonomyService = require('./taxonomyService');
+const reviewService = require('./reviewService');
 const embeddingSync = require('./embeddingSyncService');
 const { DAYS, TIME_SLOTS } = require('../config/constants');
 
@@ -202,21 +203,15 @@ async function listWorkers(query = {}) {
   };
 }
 
+/**
+ * The paginated review list behind a profile page.
+ *
+ * Delegated rather than re-queried: reviews belong to the review service, and
+ * two copies of "which reviews are visible" is how one of them quietly starts
+ * showing hidden reviews after a moderation rule changes.
+ */
 async function listReviews(userId, query = {}) {
-  const { page, limit, skip } = getPagination(query, { defaultLimit: 10, maxLimit: 50 });
-  const filter = { reviewee: userId, isVisible: true };
-  if (query.direction) filter.direction = query.direction;
-
-  const [items, total] = await Promise.all([
-    Review.find(filter)
-      .populate('reviewer', 'name avatarUrl isVerified')
-      .populate('service', 'title')
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit),
-    Review.countDocuments(filter),
-  ]);
-  return { items: items.map(reviewCard), total, page, limit };
+  return reviewService.listForUser(userId, query);
 }
 
 /** Upsert a view event (unique per user+target, refreshed on repeat views). */

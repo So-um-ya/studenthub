@@ -303,7 +303,7 @@ async function confirmVerification(userId, code) {
   return { verified: true };
 }
 
-async function changePassword(userId, { currentPassword, newPassword }) {
+async function changePassword(userId, { currentPassword, newPassword, userAgent }) {
   const user = await User.findById(userId).select('+passwordHash +refreshTokens');
   if (!user) throw ApiError.notFound('Account not found');
   if (!(await user.verifyPassword(currentPassword))) {
@@ -313,7 +313,10 @@ async function changePassword(userId, { currentPassword, newPassword }) {
   // Changing a password ends every other session.
   user.refreshTokens = [];
   await user.save();
-  return { ok: true };
+  // Then re-issue a pair for *this* device, so the student who just changed
+  // their password is not the one person signed out by it.
+  const tokens = await issueTokens(user, { userAgent });
+  return { ok: true, ...tokens };
 }
 
 async function me(userId) {
