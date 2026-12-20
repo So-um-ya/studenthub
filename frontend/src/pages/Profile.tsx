@@ -1,32 +1,61 @@
 import React from 'react';
-import { Mail, MapPin, Calendar, Star, CheckCircle, Clock, Award, Briefcase } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { Calendar, Star, CheckCircle, Clock, Award, Briefcase } from 'lucide-react';
+import Navbar from '../components/Navbar';
+import { useAuth } from '../context/useAuth';
+import api from '../lib/api';
 
 const Profile = () => {
-  // Mock data for the profile
+  const { user: authUser } = useAuth();
+
+  const { data: liveProfile } = useQuery({
+    queryKey: ['my-profile', authUser?.id],
+    queryFn: async () => {
+      const res = await api.get('/users/me');
+      return res.data?.data ?? null;
+    },
+    enabled: !!authUser,
+    retry: false,
+  });
+
+  // Fallback demo profile when signed out or before profile data loads
   const user = {
-    name: 'Alice Johnson',
-    college: 'University of Engineering',
-    year: 'Junior',
-    avatar: 'https://ui-avatars.com/api/?name=Alice+Johnson&background=random',
-    bio: 'Passionate developer and student leader. Looking to help peers with technical projects and tutoring.',
-    skills: ['React', 'Node.js', 'Python', 'Tailwind CSS', 'UI/UX Design'],
-    rating: 4.8,
-    completedJobs: 24,
+    name: liveProfile?.user?.name || authUser?.name || 'Alice Johnson',
+    college: liveProfile?.user?.college?.name || 'University of Engineering',
+    year: liveProfile?.year || 'Junior',
+    avatar:
+      liveProfile?.user?.avatarUrl ||
+      `https://ui-avatars.com/api/?name=${encodeURIComponent(
+        liveProfile?.user?.name || authUser?.name || 'Alice Johnson'
+      )}&background=random`,
+    bio:
+      liveProfile?.bio ||
+      'Passionate developer and student leader. Looking to help peers with technical projects and tutoring.',
+    skills:
+      Array.isArray(liveProfile?.skills) && liveProfile.skills.length > 0
+        ? liveProfile.skills.map((s: string | { name: string }) =>
+            typeof s === 'string' ? s : s.name
+          )
+        : ['React', 'Node.js', 'Python', 'Tailwind CSS', 'UI/UX Design'],
+    rating: liveProfile?.stats?.avgRating ?? 4.8,
+    completedJobs: liveProfile?.stats?.completedJobs ?? 24,
     responseRate: '95%',
     availability: 'Mon - Fri: 4pm - 8pm, Sat: 10am - 2pm',
     services: [
       { id: 1, title: 'Web Development Tutoring', price: '$20/hr' },
-      { id: 2, title: 'Code Review', price: '$15/hr' }
+      { id: 2, title: 'Code Review', price: '$15/hr' },
     ],
     reviews: [
       { id: 1, reviewer: 'Bob', comment: 'Excellent work, very professional!', rating: 5 },
-      { id: 2, reviewer: 'Charlie', comment: 'Helpful and quick response.', rating: 4.5 }
-    ]
+      { id: 2, reviewer: 'Charlie', comment: 'Helpful and quick response.', rating: 4.5 },
+    ],
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 p-8">
-      <div className="max-w-4xl mx-auto bg-white rounded-lg shadow p-6">
+    <div className="min-h-screen bg-gray-50">
+      <Navbar />
+      <div className="p-8">
+        <div className="max-w-4xl mx-auto bg-white rounded-lg shadow p-6">
         {/* Profile Header */}
         <div className="flex items-center gap-6 mb-6">
           <img src={user.avatar} alt={user.name} className="w-24 h-24 rounded-full" />
@@ -109,6 +138,7 @@ const Profile = () => {
         <button className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg transition-colors">
           Request Service
         </button>
+        </div>
       </div>
     </div>
   );

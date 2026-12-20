@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -32,7 +32,27 @@ const MOCK_COLLEGES = [
 
 export default function Register() {
   const [error, setError] = useState<string | null>(null);
+  const [colleges, setColleges] = useState(MOCK_COLLEGES);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    api
+      .get('/colleges')
+      .then((res) => {
+        const items = res.data?.data?.colleges ?? res.data?.data ?? [];
+        if (Array.isArray(items) && items.length > 0) {
+          setColleges(
+            items.map((c: { id?: string; _id?: string; name: string }) => ({
+              id: c.id || c._id || c.name,
+              name: c.name,
+            }))
+          );
+        }
+      })
+      .catch(() => {
+        // Keep fallback colleges when backend is unreachable
+      });
+  }, []);
 
   const {
     register,
@@ -89,7 +109,7 @@ export default function Register() {
             <label className="block text-sm font-medium">College</label>
             <select {...register('collegeId')} className="w-full rounded border p-2">
               <option value="">Select college</option>
-              {MOCK_COLLEGES.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+              {colleges.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
             {errors.collegeId && <p className="text-sm text-red-500">{errors.collegeId.message}</p>}
           </div>

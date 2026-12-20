@@ -24,9 +24,9 @@ async function seed() {
   }
 
   // 1. COLLEGES
-  const [] = await College.insertMany([
-    { name: 'ABC University', city: 'Bangalore', state: 'KA', emailDomain: 'abc.edu', status: 'ACTIVE' },
-    { name: 'XYZ College', city: 'Delhi', state: 'DL', emailDomain: 'xyz.edu', status: 'ACTIVE' }
+  await College.insertMany([
+    { name: 'ABC University', slug: 'abc-university', city: 'Bangalore', state: 'KA', emailDomains: ['abc.edu'], status: 'ACTIVE', isDemo: true },
+    { name: 'XYZ College', slug: 'xyz-college', city: 'Delhi', state: 'DL', emailDomains: ['xyz.edu'], status: 'ACTIVE', isDemo: true }
   ]);
   const colleges = await College.find();
   const abc = colleges.find(c => c.name === 'ABC University');
@@ -41,6 +41,7 @@ async function seed() {
   ]);
   const progCat = categories.find(c => c.slug === 'programming')._id;
   const mediaCat = categories.find(c => c.slug === 'media')._id;
+  const tutorCat = categories.find(c => c.slug === 'tutoring')._id;
 
   // 3. SKILLS
   await Skill.insertMany([
@@ -62,25 +63,27 @@ async function seed() {
   });
 
   await StudentProfile.findOneAndUpdate(
-    { user: rahul._id },
+    { user: rahul.id },
     {
       bio: 'I build robust Java applications and help fellow students debug their projects.',
       department: 'Computer Science',
       year: 3,
       skillSlugs: ['java', 'spring-boot'],
-      rating: 4.8,
-      completedJobs: 18
+      'stats.avgRating': 4.8,
+      'stats.completedJobs': 18,
+      isOpenToWork: true,
     }
   );
 
   await Service.create({
-    owner: rahul._id,
+    owner: rahul.id,
+    college: abc._id,
     title: 'Java Project Debugging & Tutoring',
     description: 'I will find and fix bugs in your Java (Spring Boot) assignment or project.',
+    category: progCat,
     categorySlug: 'programming',
     skillSlugs: ['java', 'spring-boot'],
-    pricingType: 'HOURLY',
-    price: 300,
+    price: { amount: 300, type: 'HOURLY', currency: 'INR' },
     status: 'ACTIVE'
   });
 
@@ -94,25 +97,27 @@ async function seed() {
   });
 
   await StudentProfile.findOneAndUpdate(
-    { user: ananya._id },
+    { user: ananya.id },
     {
       bio: 'Creative multimedia student focusing on crisp video edits for fests and clubs.',
       department: 'Media Studies',
       year: 2,
       skillSlugs: ['video-editing', 'photography'],
-      rating: 4.9,
-      completedJobs: 24
+      'stats.avgRating': 4.9,
+      'stats.completedJobs': 24,
+      isOpenToWork: true,
     }
   );
 
   await Service.create({
-    owner: ananya._id,
+    owner: ananya.id,
+    college: xyz._id,
     title: 'Event Video Editing / Photography',
     description: 'I edit 5-minute promotional videos and reels for college events under a tight budget.',
+    category: mediaCat,
     categorySlug: 'media',
     skillSlugs: ['video-editing', 'photography'],
-    pricingType: 'FIXED',
-    price: 1500,
+    price: { amount: 1500, type: 'FIXED', currency: 'INR' },
     status: 'ACTIVE'
   });
 
@@ -126,25 +131,27 @@ async function seed() {
   });
 
   await StudentProfile.findOneAndUpdate(
-    { user: vikram._id },
+    { user: vikram.id },
     {
       bio: 'Python enthusiast. I help beginners grasp data structures and algorithms.',
       department: 'IT',
       year: 4,
       skillSlugs: ['python'],
-      rating: 4.5,
-      completedJobs: 5
+      'stats.avgRating': 4.5,
+      'stats.completedJobs': 5,
+      isOpenToWork: true,
     }
   );
 
   await Service.create({
-    owner: vikram._id,
+    owner: vikram.id,
+    college: xyz._id,
     title: 'Affordable Python Tutoring',
     description: '1-on-1 python mentoring for exams and assignments.',
+    category: tutorCat,
     categorySlug: 'tutoring',
     skillSlugs: ['python'],
-    pricingType: 'HOURLY',
-    price: 150,
+    price: { amount: 150, type: 'HOURLY', currency: 'INR' },
     status: 'ACTIVE'
   });
 
