@@ -1,12 +1,26 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { Moon, Sun } from 'lucide-react';
 import { useAuth } from '../context/useAuth';
 import { messagesApi } from '../lib/api';
+
+function getInitialMode(): 'light' | 'dark' {
+  const attr = document.documentElement.dataset.mode;
+  if (attr === 'dark' || attr === 'light') return attr;
+  if (window.matchMedia?.('(prefers-color-scheme: dark)').matches) return 'dark';
+  return 'light';
+}
 
 const Navbar = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const [mode, setMode] = useState<'light' | 'dark'>(getInitialMode);
+
+  useEffect(() => {
+    document.documentElement.dataset.mode = mode;
+    localStorage.setItem('studenthub-mode', mode);
+  }, [mode]);
 
   const { data: unreadCount = 0 } = useQuery<number>({
     queryKey: ['unread-messages', user?.id],
@@ -21,6 +35,10 @@ const Navbar = () => {
   const handleLogout = async () => {
     await logout();
     navigate('/');
+  };
+
+  const toggleMode = () => {
+    setMode((prev) => (prev === 'dark' ? 'light' : 'dark'));
   };
 
   return (
@@ -50,6 +68,15 @@ const Navbar = () => {
           <Link to="/profile" className="sh-nav-link">
             Profile
           </Link>
+          <button
+            type="button"
+            onClick={toggleMode}
+            aria-label={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            className="btn"
+          >
+            {mode === 'dark' ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
+          </button>
           {user ? (
             <button type="button" onClick={handleLogout} className="btn">
               Logout

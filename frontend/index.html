@@ -11,6 +11,12 @@
       href="https://fonts.googleapis.com/css2?family=Epilogue:wght@400;600;700&family=IBM+Plex+Mono:wght@400&display=swap"
       rel="stylesheet"
     />
+    <script>
+      (function () {
+        var m = localStorage.getItem('studenthub-mode');
+        if (m === 'light' || m === 'dark') document.documentElement.dataset.mode = m;
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
